@@ -261,12 +261,15 @@ def place_icon(y, m, W, H):
     return r.returncode == 0
 
 
-def refresh(memos=None, force_icon=False):
+def refresh(memos=None, force_icon=False, ym=None):
+    """ym 을 주면 그 달을 잠깐 바탕화면에 띄운다(메모 창에서 달 넘기기). 아이콘은 이번 달일 때만 옮긴다."""
     os.makedirs(DATA_DIR, exist_ok=True)
-    y, m = shown_month()
+    y, m = ym or shown_month()
     W, H = screen_size()
     render(y, m, memos=memos, W=W, H=H).save(OUT_FILE)
     ok = set_wallpaper(OUT_FILE)
+    if ym and tuple(ym) != shown_month():
+        return ok
     ym = "%04d-%02d" % (y, m)
     try:
         done = open(ICON_STATE, encoding="utf-8").read().strip()
@@ -318,6 +321,38 @@ def memo_window():
             st["ym"], st["sel"] = (y, m), None
             label.configure(text="날짜를 누르세요"); text.delete("1.0", "end")
             draw()
+            show_wall()
+
+    def show_wall():  # 넘긴 달을 바탕화면에도 — 빨리 여러 번 눌러도 마지막 달만 그린다
+        if st.get("job"):
+            root.after_cancel(st["job"])
+        st["job"] = root.after(350, lambda: wall(st["ym"]))
+
+    def wall(ym, done=None):
+        st["job"] = None
+        status.configure(text="바탕화면을 %d년 %d월로 바꾸는 중…" % ym)
+        memos = dict(st["memos"])
+
+        def work():
+            ok = refresh(memos, ym=ym)
+            def fin():
+                if done:
+                    done(); return
+                if not ok:
+                    status.configure(text="바탕화면 바꾸기 실패")
+                elif ym == shown_month():
+                    status.configure(text="바탕화면: 이번 달")
+                else:
+                    status.configure(text="바탕화면: %d년 %d월 (창을 닫으면 이번 달로 돌아갑니다)" % ym)
+            root.after(0, fin)
+        threading.Thread(target=work, daemon=True).start()
+
+    def close():
+        if st["ym"] != shown_month():
+            root.withdraw()
+            wall(shown_month(), done=root.destroy)
+        else:
+            root.destroy()
 
     tk.Button(top, text="◀", command=lambda: move(-1), bg=PANEL, fg=GOLD, relief="flat", font=fn, width=3).pack(side="left")
     title.pack(side="left", padx=8)
@@ -365,7 +400,7 @@ def memo_window():
         status.configure(text="바탕화면에 넣는 중…")
 
         def work():
-            ok = refresh(st["memos"])
+            ok = refresh(st["memos"], ym=st["ym"])
             root.after(0, lambda: status.configure(text="바탕화면에 넣었습니다" if ok else "바탕화면 바꾸기 실패"))
         threading.Thread(target=work, daemon=True).start()
 
@@ -391,7 +426,10 @@ def memo_window():
     tk.Label(root, text="만든이 이진수", font=("맑은 고딕", 8), fg="#6e5a4a", bg=BG).grid(
         row=5, column=0, sticky="e", padx=8, pady=(0, 4))
     root.bind("<Control-Return>", lambda e: (save(), "break")[1])
-    root.bind("<Escape>", lambda e: root.destroy())
+    root.bind("<Escape>", lambda e: close())
+    root.bind("<Prior>", lambda e: move(-1))  # Page Up = 앞 달
+    root.bind("<Next>", lambda e: move(1))    # Page Down = 다음 달
+    root.protocol("WM_DELETE_WINDOW", close)
     draw()
     root.mainloop()
 
