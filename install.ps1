@@ -2,7 +2,7 @@
 # Online :  irm <this file's URL> | iex
 # Offline:  put SeasonCalendar.zip next to this file and run:  powershell -ExecutionPolicy Bypass -File install.ps1
 # Remove :  & ([scriptblock]::Create((irm <URL>))) -Uninstall
-param([switch]$Uninstall, [string]$ZipUrl = "")
+param([switch]$Uninstall, [string]$ZipUrl = "", [switch]$Local)
 
 $ErrorActionPreference = "Stop"
 $Name     = "SeasonCalendar"
@@ -24,19 +24,21 @@ if ($Uninstall) {
 
 Write-Host "Installing SeasonCalendar..."
 New-Item -ItemType Directory -Force $Root | Out-Null
-$zip = $null
-if ($PSScriptRoot -and (Test-Path (Join-Path $PSScriptRoot "SeasonCalendar.zip"))) {
-    $zip = Join-Path $PSScriptRoot "SeasonCalendar.zip"
-} else {
-    if ($ZipUrl -like "*__ZIP_URL__*") { throw "No download address set and no SeasonCalendar.zip next to this script." }
-    $zip = Join-Path $env:TEMP "SeasonCalendar.zip"
-    Write-Host "Downloading..."
-    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    Invoke-WebRequest -Uri $ZipUrl -OutFile $zip -UseBasicParsing
+if (-not $Local) {
+    $zip = $null
+    if ($PSScriptRoot -and (Test-Path (Join-Path $PSScriptRoot "SeasonCalendar.zip"))) {
+        $zip = Join-Path $PSScriptRoot "SeasonCalendar.zip"
+    } else {
+        if ($ZipUrl -like "*__ZIP_URL__*") { throw "No download address set and no SeasonCalendar.zip next to this script." }
+        $zip = Join-Path $env:TEMP "SeasonCalendar.zip"
+        Write-Host "Downloading..."
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        Invoke-WebRequest -Uri $ZipUrl -OutFile $zip -UseBasicParsing
+    }
+    Get-Process SeasonCalendar -ErrorAction SilentlyContinue | Stop-Process -Force
+    if (Test-Path $AppDir) { Remove-Item $AppDir -Recurse -Force }
+    Expand-Archive -Path $zip -DestinationPath $AppDir -Force
 }
-Get-Process SeasonCalendar -ErrorAction SilentlyContinue | Stop-Process -Force
-if (Test-Path $AppDir) { Remove-Item $AppDir -Recurse -Force }
-Expand-Archive -Path $zip -DestinationPath $AppDir -Force
 
 # desktop shortcut + Ctrl+Alt+M
 $ws  = New-Object -ComObject WScript.Shell

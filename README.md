@@ -11,16 +11,19 @@
 - 공휴일·대체공휴일은 빨간색, 아래에 공휴일 이름이 나옵니다.
 - **Ctrl+Alt+M** (또는 바탕화면 「달력 메모」 아이콘) → 날짜를 눌러 메모를 적으면 달력에 점과 함께 표시됩니다. 오늘부터 가까운 메모 5개가 오른쪽에 보입니다. 지난 메모도 지워지지 않습니다.
 
-## 설치 (Windows 10/11)
+## 설치 (Windows 10/11) — 더블클릭 한 번
 
-1. 아래 한 줄을 복사합니다.
-2. 키보드 **윈도우 키** → **powershell** 입력 → 「Windows PowerShell」 열기
-3. 파란 창에 **마우스 오른쪽 클릭**(붙여 넣기) → **Enter**
-4. 1분쯤 뒤 바탕화면이 달력으로 바뀌고 **메모 창**이 뜹니다.
+1. 👉 **[설치 파일 받기 (SeasonCalendar_Setup.exe)](https://github.com/people00166-stack/SeasonCalendar/releases/latest/download/SeasonCalendar_Setup.exe)** 를 누릅니다.
+2. 받은 파일을 **더블클릭**합니다.
+   - 「Windows의 PC 보호」 창이 뜨면 **추가 정보 → 실행** 을 누릅니다. (서명 없는 개인 프로그램이라 뜨는 안내입니다)
+3. 「설치가 끝났습니다」 창과 **메모 창**이 뜨면 끝!
+
+<details><summary>PowerShell 로 설치하기 (다른 방법)</summary>
 
 ```powershell
 irm https://github.com/people00166-stack/SeasonCalendar/releases/latest/download/install.ps1 | iex
 ```
+</details>
 
 ## 지우기
 
