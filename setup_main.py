@@ -8,7 +8,7 @@ import os, sys, shutil, subprocess, ctypes
 NOWIN = 0x08000000
 
 
-def box(text, title="계절 달력", flags=0x40):
+def box(text, title="이진수가 만든 달력", flags=0x40):
     ctypes.windll.user32.MessageBoxW(None, text, title, flags | 0x10000)  # 맨 앞에
 
 
@@ -33,7 +33,8 @@ def main():
         "   → 날짜를 누르고 적으면 달력에 점이 찍힙니다.\n"
         "• 오늘 날짜는 금색 동그라미, 공휴일은 빨간색.\n"
         "• 달이 바뀌면 그림도 저절로 바뀝니다.\n\n"
-        "메모 창도 열어 두었습니다.")
+        "메모 창도 열어 두었습니다.\n\n"
+        "                                                    만든이 이진수")
 
 
 if __name__ == "__main__":

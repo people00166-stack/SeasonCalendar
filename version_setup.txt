@@ -1,0 +1,14 @@
+VSVersionInfo(
+  ffi=FixedFileInfo(filevers=(1, 0, 0, 0), prodvers=(1, 0, 0, 0), mask=0x3f, flags=0x0, OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)),
+  kids=[
+    StringFileInfo([StringTable('041204B0', [
+      StringStruct('CompanyName', '이진수'),
+      StringStruct('FileDescription', '이진수가 만든 달력 설치'),
+      StringStruct('FileVersion', '1.0'),
+      StringStruct('ProductName', '이진수가 만든 달력'),
+      StringStruct('ProductVersion', '1.0'),
+      StringStruct('LegalCopyright', '만든이 이진수'),
+      StringStruct('OriginalFilename', 'LeeJinsu_Calendar_Setup.exe')])]),
+    VarFileInfo([VarStruct('Translation', [0x0412, 1200])])
+  ]
+)

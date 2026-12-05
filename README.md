@@ -1,4 +1,4 @@
-# 계절 달력 바탕화면 (SeasonCalendar)
+# 이진수가 만든 달력 (계절 바탕화면 달력)
 
 달마다 그림이 바뀌는 바탕화면 달력입니다. (2026년 12월 ~ 2027년 12월)
 
@@ -13,7 +13,7 @@
 
 ## 설치 (Windows 10/11) — 더블클릭 한 번
 
-1. 👉 **[설치 파일 받기 (SeasonCalendar_Setup.exe)](https://github.com/people00166-stack/SeasonCalendar/releases/latest/download/SeasonCalendar_Setup.exe)** 를 누릅니다.
+1. 👉 **[설치 파일 받기 (LeeJinsu_Calendar_Setup.exe)](https://github.com/people00166-stack/SeasonCalendar/releases/latest/download/LeeJinsu_Calendar_Setup.exe)** 를 누릅니다.
 2. 받은 파일을 **더블클릭**합니다.
    - 「Windows의 PC 보호」 창이 뜨면 **추가 정보 → 실행** 을 누릅니다. (서명 없는 개인 프로그램이라 뜨는 안내입니다)
 3. 「설치가 끝났습니다」 창과 **메모 창**이 뜨면 끝!

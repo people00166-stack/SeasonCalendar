@@ -388,6 +388,8 @@ def memo_window():
               padx=12).pack(side="left", padx=6)
     tk.Button(bar, text="이 날 메모 지우기", command=clear, bg="#5a1a22", fg=TXT, font=fn, relief="flat",
               padx=12).pack(side="left", padx=6)
+    tk.Label(root, text="만든이 이진수", font=("맑은 고딕", 8), fg="#6e5a4a", bg=BG).grid(
+        row=5, column=0, sticky="e", padx=8, pady=(0, 4))
     root.bind("<Control-Return>", lambda e: (save(), "break")[1])
     root.bind("<Escape>", lambda e: root.destroy())
     draw()
