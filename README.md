@@ -1,6 +1,8 @@
 # 계절 달력 바탕화면 (SeasonCalendar)
 
-달마다 그림이 바뀌는 윈도우 바탕화면 달력입니다. (2026년 12월 ~ 2027년 12월)
+달마다 그림이 바뀌는 바탕화면 달력입니다. (2026년 12월 ~ 2027년 12월)
+
+> **윈도우 PC 전용** (Windows 10·11). 휴대폰·맥에서는 설치되지 않습니다.
 
 ![4월](preview/2027_04.jpg)
 
@@ -11,7 +13,10 @@
 
 ## 설치 (Windows 10/11)
 
-시작 메뉴에서 **PowerShell** 을 열고 아래 한 줄을 붙여 넣은 뒤 Enter:
+1. 아래 한 줄을 복사합니다.
+2. 키보드 **윈도우 키** → **powershell** 입력 → 「Windows PowerShell」 열기
+3. 파란 창에 **마우스 오른쪽 클릭**(붙여 넣기) → **Enter**
+4. 1분쯤 뒤 바탕화면이 달력으로 바뀌고 **메모 창**이 뜹니다.
 
 ```powershell
 irm https://github.com/people00166-stack/SeasonCalendar/releases/latest/download/install.ps1 | iex

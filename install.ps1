@@ -56,3 +56,4 @@ Register-ScheduledTask -TaskName $TaskName -Action $act -Trigger $t1,$t2 -Settin
 
 Start-Process -FilePath $Exe -ArgumentList "--refresh" -Wait
 Write-Host "Done. Wallpaper is set. Press Ctrl+Alt+M (or the desktop icon) to add memos."
+Start-Process -FilePath $Exe -WorkingDirectory $AppDir   # open the memo window once so new users see it
