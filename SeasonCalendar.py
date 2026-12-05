@@ -19,6 +19,10 @@ IMG_DIR = os.path.join(APP_DIR, "images")
 DATA_DIR = os.path.join(os.environ.get("LOCALAPPDATA", APP_DIR), APP_NAME)
 MEMO_FILE = os.path.join(DATA_DIR, "memos.json")
 OUT_FILE = os.path.join(DATA_DIR, "wallpaper.png")
+STYLE_FILE = os.path.join(DATA_DIR, "style.txt")
+# 그림 스타일 — images/<폴더>/YYYY_MM.jpg . 폴더가 "" 이면 기본(우아한 그녀) images/YYYY_MM.jpg
+# future·mountain 사진은 Unsplash(unsplash.com/license — 무료·상업 사용 가능·허락 불필요)
+STYLES = [("", "우아한 그녀 (기본)"), ("future", "서울 — 옛것과 새것"), ("mountain", "우리나라 산과 계곡")]
 FONT_B = "C:/Windows/Fonts/malgunbd.ttf"
 FONT_R = "C:/Windows/Fonts/malgun.ttf"
 FIRST, LAST = (2026, 12), (2027, 12)
@@ -92,8 +96,27 @@ def fit(d, s, font, width):
     return s + "…"
 
 
+def get_style():
+    try:
+        sty = open(STYLE_FILE, encoding="utf-8").read().strip()
+    except OSError:
+        return ""
+    return sty if sty and os.path.isdir(os.path.join(IMG_DIR, sty)) else ""
+
+
+def set_style(sty):
+    os.makedirs(DATA_DIR, exist_ok=True)
+    open(STYLE_FILE, "w", encoding="utf-8").write(sty)
+
+
+def picture_path(y, m, sty=None):
+    sty = get_style() if sty is None else sty
+    p = os.path.join(IMG_DIR, sty, "%04d_%02d.jpg" % (y, m))
+    return p if os.path.exists(p) else os.path.join(IMG_DIR, "%04d_%02d.jpg" % (y, m))
+
+
 def picture(y, m, W, H):
-    p = os.path.join(IMG_DIR, "%04d_%02d.jpg" % (y, m))
+    p = picture_path(y, m)
     if os.path.exists(p):
         return Image.open(p).convert("RGB").resize((W, H), Image.LANCZOS)
     return Image.new("RGB", (W, H), (40, 22, 26))
@@ -422,6 +445,46 @@ def memo_window():
     tk.Button(bar, text="저장하고 바탕화면에 넣기 (Ctrl+Enter)", command=save, bg=GOLD, fg=BG, font=fn, relief="flat",
               padx=12).pack(side="left", padx=6)
     tk.Button(bar, text="이 날 메모 지우기", command=clear, bg="#5a1a22", fg=TXT, font=fn, relief="flat",
+              padx=12).pack(side="left", padx=6)
+    def choose_style():
+        from PIL import ImageTk
+        win = tk.Toplevel(root)
+        win.title("스타일 고르기")
+        win.configure(bg=BG)
+        win.resizable(False, False)
+        win.transient(root)
+        y, m = st["ym"]
+        tk.Label(win, text="바탕화면 그림을 고르세요 (메모는 그대로)", font=fn, fg=GOLD, bg=BG).grid(
+            row=0, column=0, columnspan=3, pady=(12, 6))
+        now = get_style()
+        win.imgs = []
+
+        def pick_style(sty):
+            set_style(sty)
+            win.destroy()
+            status.configure(text="그림 스타일을 바꿨습니다")
+            wall(st["ym"])
+
+        n = 0
+        for sty, name in STYLES:
+            if sty and not os.path.isdir(os.path.join(IMG_DIR, sty)):
+                continue
+            try:
+                im = Image.open(picture_path(y, m, sty)).convert("RGB").resize((320, 180), Image.LANCZOS)
+            except OSError:
+                im = Image.new("RGB", (320, 180), (40, 22, 26))
+            ph = ImageTk.PhotoImage(im)
+            win.imgs.append(ph)
+            cell = tk.Frame(win, bg=GOLD if sty == now else BG, padx=3, pady=3)
+            cell.grid(row=1, column=n, padx=10, pady=(6, 0))
+            tk.Button(cell, image=ph, relief="flat", bd=0, cursor="hand2",
+                      command=lambda s=sty: pick_style(s)).pack()
+            tk.Label(win, text=name + ("  ✓" if sty == now else ""), font=fs, fg=TXT, bg=BG).grid(
+                row=2, column=n, pady=(4, 12))
+            n += 1
+        win.bind("<Escape>", lambda e: win.destroy())
+
+    tk.Button(bar, text="스타일 고르기", command=choose_style, bg=PANEL, fg=GOLD, font=fn, relief="flat",
               padx=12).pack(side="left", padx=6)
     tk.Label(root, text="만든이 이진수", font=("맑은 고딕", 8), fg="#6e5a4a", bg=BG).grid(
         row=5, column=0, sticky="e", padx=8, pady=(0, 4))
