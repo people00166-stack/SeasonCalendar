@@ -545,7 +545,7 @@ def memo_window():
               padx=12).pack(side="left", padx=6)
     foot = tk.Frame(root, bg=BG, cursor="hand2")  # 「지원하기 ☞ 주소」 — 어디를 눌러도 홈페이지로
     foot.grid(row=5, column=0, sticky="e", padx=8, pady=(0, 4))
-    go_btn = tk.Label(foot, text="지원하기 ☞", font=("맑은 고딕", 9, "bold"), fg=GOLD, bg=BG, cursor="hand2")
+    go_btn = tk.Label(foot, text="천안법인지점 삼성생명 GFC 지원하기 ☞", font=("맑은 고딕", 9, "bold"), fg=GOLD, bg=BG, cursor="hand2")
     home = tk.Label(foot, text="https://slifegfc.kr", font=("맑은 고딕", 9, "underline"), fg="#bfa58a", bg=BG,
                     cursor="hand2")
     go_btn.pack(side="left", padx=(0, 4)); home.pack(side="left")
