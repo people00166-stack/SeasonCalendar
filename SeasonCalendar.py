@@ -628,7 +628,7 @@ try {
 """ % {"app": APP_DIR, "work": work, "log": log, "url": url, "old": VERSION, "tag": tag}
         open(ps1, "w", encoding="utf-8-sig").write(script)
         args = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", ps1]
-        flags = 0x00000008 | 0x08000000 | 0x00000200   # DETACHED · NO_WINDOW · NEW_PROCESS_GROUP
+        flags = 0x08000000 | 0x00000200   # NO_WINDOW · NEW_PROCESS_GROUP (DETACHED 를 붙이면 PowerShell 이 안 뜬다)
         try:  # 예약 작업이 끝나도 같이 꺼지지 않게
             subprocess.Popen(args, creationflags=flags | 0x01000000, close_fds=True)
         except OSError:
