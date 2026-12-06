@@ -27,6 +27,9 @@ STYLES = [("", "우아한 그녀 (기본)"), ("future", "서울 — 옛것과 �
 FONT_B = "C:/Windows/Fonts/malgunbd.ttf"
 FONT_R = "C:/Windows/Fonts/malgun.ttf"
 FIRST, LAST = (2026, 12), (2027, 12)
+# 자동 업데이트 — 두 판(이진수·박양진)은 같은 번호로 올린다. 올릴 때마다 VERSION 을 올린 태그와 맞춘다.
+VERSION = "1.6"
+DEFAULT_REPO = "people00166-stack/SeasonCalendar"   # 박양진판은 프로그램 폴더의 repo.txt 로 자기 저장소를 가리킨다
 
 # 관공서 공휴일 — 2027년은 우주항공청 월력요항(2026-06-29 발표)과 천문연·kbthink·kholidayz 네 곳이 같은 날짜
 HOLIDAYS = {
@@ -562,9 +565,85 @@ def memo_window():
     root.mainloop()
 
 
+def _repo():
+    try:
+        r = open(os.path.join(APP_DIR, "repo.txt"), encoding="utf-8").read().strip()
+        return r or DEFAULT_REPO
+    except OSError:
+        return DEFAULT_REPO
+
+
+def _ver(s):
+    import re
+    return tuple(int(x) for x in re.findall(r"\d+", s)[:3])
+
+
+def check_update(force=False):
+    """하루 한 번 깃허브에 새 판이 있는지 본다. 있으면 숨은 PowerShell 이 zip 을 받아
+    (프로그램이 다 꺼지길 기다렸다가) 프로그램 폴더만 바꿔 끼운다. 메모(DATA_DIR)는 손대지 않는다."""
+    if not getattr(sys, "frozen", False) and not force:
+        return
+    log = os.path.join(DATA_DIR, "update.log")
+    try:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        stamp = os.path.join(DATA_DIR, "update_check.txt")
+        today = datetime.date.today().isoformat()
+        if not force and os.path.exists(stamp) and open(stamp, encoding="utf-8").read().strip() == today:
+            return
+        open(stamp, "w", encoding="utf-8").write(today)
+        import urllib.request, subprocess
+        repo = _repo()
+        req = urllib.request.Request("https://api.github.com/repos/%s/releases/latest" % repo,
+                                     headers={"User-Agent": "SeasonCalendar-updater", "Accept": "application/vnd.github+json"})
+        tag = json.load(urllib.request.urlopen(req, timeout=20))["tag_name"]
+        if _ver(tag) <= _ver(VERSION):
+            return
+        work = os.path.join(DATA_DIR, "update")
+        os.makedirs(work, exist_ok=True)
+        ps1 = os.path.join(work, "update.ps1")
+        url = "https://github.com/%s/releases/latest/download/SeasonCalendar.zip" % repo
+        script = r"""$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+$app  = '%(app)s'
+$work = '%(work)s'
+$log  = '%(log)s'
+function Say($m) { Add-Content -Path $log -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + ' ' + $m) -Encoding UTF8 }
+try {
+  Say 'update %(old)s -> %(tag)s start'
+  $zip = Join-Path $work 'new.zip'; $new = Join-Path $work 'new'
+  if (Test-Path $new) { Remove-Item $new -Recurse -Force }
+  [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+  Invoke-WebRequest -Uri '%(url)s' -OutFile $zip -UseBasicParsing
+  Expand-Archive -Path $zip -DestinationPath $new -Force
+  if (-not (Test-Path (Join-Path $new 'SeasonCalendar.exe'))) { throw 'zip has no SeasonCalendar.exe' }
+  $n = 0
+  while ((Get-Process SeasonCalendar -ErrorAction SilentlyContinue) -and $n -lt 1800) { Start-Sleep 2; $n += 2 }
+  if (Get-Process SeasonCalendar -ErrorAction SilentlyContinue) { Say 'still running - try again tomorrow'; exit 0 }
+  robocopy $new $app /MIR /R:3 /W:2 /NFL /NDL /NJH /NJS /NP | Out-Null
+  if ($LASTEXITCODE -ge 8) { throw ('robocopy failed ' + $LASTEXITCODE) }
+  Remove-Item $zip, $new -Recurse -Force -ErrorAction SilentlyContinue
+  Say 'update done'
+  Start-Process -FilePath (Join-Path $app 'SeasonCalendar.exe') -ArgumentList '--refresh' -WorkingDirectory $app
+} catch { Say ('update failed: ' + $_) }
+""" % {"app": APP_DIR, "work": work, "log": log, "url": url, "old": VERSION, "tag": tag}
+        open(ps1, "w", encoding="utf-8-sig").write(script)
+        args = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", ps1]
+        flags = 0x00000008 | 0x08000000 | 0x00000200   # DETACHED · NO_WINDOW · NEW_PROCESS_GROUP
+        try:  # 예약 작업이 끝나도 같이 꺼지지 않게
+            subprocess.Popen(args, creationflags=flags | 0x01000000, close_fds=True)
+        except OSError:
+            subprocess.Popen(args, creationflags=flags, close_fds=True)
+    except Exception as e:  # 인터넷이 없거나 깃허브가 막혀도 달력은 그대로 돈다
+        try:
+            open(log, "a", encoding="utf-8").write("%s check failed: %r\n" % (datetime.datetime.now(), e))
+        except OSError:
+            pass
+
+
 if __name__ == "__main__":
     if "--refresh" in sys.argv:
         refresh(force_icon="--place-icon" in sys.argv)
+        check_update(force="--check-update" in sys.argv)
     elif "--preview" in sys.argv:  # --preview 2027 5 out.png [오늘 yyyy-mm-dd]
         i = sys.argv.index("--preview")
         y, m, out = int(sys.argv[i + 1]), int(sys.argv[i + 2]), sys.argv[i + 3]
