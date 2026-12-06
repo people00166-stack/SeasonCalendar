@@ -8,8 +8,21 @@ import os, sys, shutil, subprocess, ctypes
 NOWIN = 0x08000000
 
 
-def box(text, title="이진수가 만든 달력", flags=0x40):
-    ctypes.windll.user32.MessageBoxW(None, text, title, flags | 0x10000)  # 맨 앞에
+def owner():  # payload/owner.txt 가 있으면 그 이름(명함 넣은 배포판), 없으면 이진수
+    try:
+        p = os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__))), "payload", "owner.txt")
+        return open(p, encoding="utf-8").read().strip() or "이진수"
+    except OSError:
+        return "이진수"
+
+
+def josa(n):  # 받침 있으면 「이」(박양진이), 없으면 「가」(이진수가)
+    c = ord(n[-1]) - 0xAC00
+    return "이" if 0 <= c < 11172 and c % 28 else "가"
+
+
+def box(text, title=None, flags=0x40):
+    ctypes.windll.user32.MessageBoxW(None, text, title or owner() + josa(owner()) + " 만든 달력", flags | 0x10000)  # 맨 앞에
 
 
 def main():
@@ -34,7 +47,7 @@ def main():
         "• 오늘 날짜는 금색 동그라미, 공휴일은 빨간색.\n"
         "• 달이 바뀌면 그림도 저절로 바뀝니다.\n\n"
         "메모 창도 열어 두었습니다.\n\n"
-        "                                                    만든이 이진수")
+        "                                                    만든이 " + owner())
 
 
 if __name__ == "__main__":

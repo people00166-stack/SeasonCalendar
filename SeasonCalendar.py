@@ -327,10 +327,62 @@ def memo_window():
     grid = tk.Frame(root, bg=BG)
     grid.grid(row=1, column=0, padx=10)
     label = tk.Label(root, text="날짜를 누르세요", font=fn, fg=GOLD, bg=BG)
-    label.grid(row=2, column=0, pady=(10, 2))
-    text = tk.Text(root, height=3, width=60, font=("맑은 고딕", 11), bg=PANEL, fg=TXT, insertbackground=TXT,
+    label.grid(row=2, column=0, pady=(10, 4), padx=14, sticky="w")  # 메모칸 바로 위 왼쪽
+    text = tk.Text(root, height=4, width=56, font=("맑은 고딕", 11), bg=PANEL, fg=TXT, insertbackground=TXT,
                    relief="flat", wrap="word")
-    text.grid(row=3, column=0, padx=12)
+    mid = tk.Frame(root, bg=BG)
+    mid.grid(row=3, column=0, padx=12, sticky="we")
+    text.pack(in_=mid, side="left", fill="y")  # 명함 높이에 맞춰 늘어남
+    text.lift(mid)  # 틀이 나중에 만들어져 메모칸을 덮지 않게
+    # 개인 명함 — 이 컴퓨터의 DATA_DIR\card.png 가 있을 때만 메모칸 오른쪽(스타일 고르기 위)에 보인다. 배포본엔 없음.
+    card_p = os.path.join(DATA_DIR, "card.png")
+    if not os.path.exists(card_p):  # 명함 넣은 배포판(예: 박양진판)은 프로그램 폴더에 card.png 를 같이 싣는다
+        card_p = os.path.join(APP_DIR, "card.png")
+    if os.path.exists(card_p):
+        try:
+            from PIL import ImageTk
+            ci = Image.open(card_p).convert("RGB")
+            ci.thumbnail((200, 113), Image.LANCZOS)
+            from PIL import ImageEnhance
+            ci = ImageEnhance.Brightness(ci).enhance(0.85)  # 어두운 창에서 덜 튀게 — 크게 보기는 원래 밝기
+            st["card"] = ImageTk.PhotoImage(ci)
+            cl = tk.Label(mid, image=st["card"], bg=BG, bd=0, cursor="hand2", highlightthickness=2,
+                          highlightbackground=GOLD, highlightcolor=GOLD)  # 금색 테두리
+            cl.pack(side="right", padx=(12, 0))
+
+            def big_card(e=None):  # 누르면 크게 — 아무 데나 누르거나 Esc 로 닫힘
+                w = tk.Toplevel(root)
+                w.title("명함")
+                w.configure(bg=BG)
+                bi = Image.open(card_p).convert("RGB")
+                bi.thumbnail((400, 226), Image.LANCZOS)  # 작은 명함(200)의 두 배
+                w.ph = ImageTk.PhotoImage(bi)
+                lb = tk.Label(w, image=w.ph, bg=BG, bd=0, cursor="hand2")
+                lb.pack(padx=10, pady=10)
+                for x in (w, lb):
+                    x.bind("<Button-1>", lambda e: w.destroy())
+                w.bind("<Escape>", lambda e: w.destroy())
+                w.transient(root)
+                w.update_idletasks()  # 화면 가운데에 띄운다
+                w.geometry("+%d+%d" % ((w.winfo_screenwidth() - w.winfo_width()) // 2,
+                                       (w.winfo_screenheight() - w.winfo_height()) // 2))
+                w.focus_set()
+            cl.bind("<Button-1>", big_card)
+        except Exception:
+            pass
+    # 빈 메모칸 안내 글씨 — 글자를 쓰면 사라진다(메모 내용에는 안 들어감)
+    hint = tk.Label(text, text="날짜를 누르고 메모를 여기에 적으세요", font=("맑은 고딕", 11), fg="#f2ece4", bg=PANEL,
+                    cursor="xterm")
+    hint.bind("<Button-1>", lambda e: text.focus_set())
+
+    def update_hint(e=None):
+        if text.get("1.0", "end-1c"):
+            hint.place_forget()
+        else:
+            hint.place(x=4, y=2)
+    for ev in ("<KeyPress>", "<KeyRelease>", "<<Paste>>", "<FocusIn>", "<FocusOut>"):
+        text.bind(ev, lambda e: text.after(1, update_hint), add="+")
+    update_hint()
     bar = tk.Frame(root, bg=BG)
     bar.grid(row=4, column=0, pady=10)
     status = tk.Label(root, text="", font=fs, fg="#bfa58a", bg=BG)
@@ -344,6 +396,7 @@ def memo_window():
         if FIRST <= (y, m) <= LAST:
             st["ym"], st["sel"] = (y, m), None
             label.configure(text="날짜를 누르세요"); text.delete("1.0", "end")
+            update_hint()
             draw()
             show_wall()
 
@@ -388,6 +441,7 @@ def memo_window():
         label.configure(text="%d년 %d월 %d일 메모%s" % (y, m, d, "  · " + HOLIDAYS[key(y, m, d)] if key(y, m, d) in HOLIDAYS else ""))
         text.delete("1.0", "end")
         text.insert("1.0", st["memos"].get(key(y, m, d), ""))
+        update_hint()
         text.focus_set()
         draw()
 
@@ -441,6 +495,7 @@ def memo_window():
         y, m = st["ym"]
         st["memos"].pop(key(y, m, st["sel"]), None)
         text.delete("1.0", "end")
+        update_hint()
         apply()
 
     tk.Button(bar, text="저장하고 바탕화면에 넣기 (Ctrl+Enter)", command=save, bg=GOLD, fg=BG, font=fn, relief="flat",
@@ -488,8 +543,16 @@ def memo_window():
 
     tk.Button(bar, text="스타일 고르기", command=choose_style, bg=PANEL, fg=GOLD, font=fn, relief="flat",
               padx=12).pack(side="left", padx=6)
-    tk.Label(root, text="만든이 이진수", font=("맑은 고딕", 8), fg="#6e5a4a", bg=BG).grid(
-        row=5, column=0, sticky="e", padx=8, pady=(0, 4))
+    foot = tk.Frame(root, bg=BG, cursor="hand2")  # 「지원하기 ☞ 주소」 — 어디를 눌러도 홈페이지로
+    foot.grid(row=5, column=0, sticky="e", padx=8, pady=(0, 4))
+    go_btn = tk.Label(foot, text="지원하기 ☞", font=("맑은 고딕", 9, "bold"), fg=GOLD, bg=BG, cursor="hand2")
+    home = tk.Label(foot, text="https://slifegfc.kr", font=("맑은 고딕", 9, "underline"), fg="#bfa58a", bg=BG,
+                    cursor="hand2")
+    go_btn.pack(side="left", padx=(0, 4)); home.pack(side="left")
+    for x in (foot, go_btn, home):
+        x.bind("<Button-1>", lambda e: __import__("webbrowser").open("https://slifegfc.kr"))
+        x.bind("<Enter>", lambda e: home.configure(fg=GOLD))
+        x.bind("<Leave>", lambda e: home.configure(fg="#bfa58a"))
     root.bind("<Control-Return>", lambda e: (save(), "break")[1])
     root.bind("<Escape>", lambda e: close())
     root.bind("<Prior>", lambda e: move(-1))  # Page Up = 앞 달
