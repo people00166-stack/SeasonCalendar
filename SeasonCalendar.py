@@ -21,8 +21,9 @@ MEMO_FILE = os.path.join(DATA_DIR, "memos.json")
 OUT_FILE = os.path.join(DATA_DIR, "wallpaper.png")
 STYLE_FILE = os.path.join(DATA_DIR, "style.txt")
 # 그림 스타일 — images/<폴더>/YYYY_MM.jpg . 폴더가 "" 이면 기본(우아한 그녀) images/YYYY_MM.jpg
-# future·mountain 사진은 Unsplash(unsplash.com/license — 무료·상업 사용 가능·허락 불필요)
-STYLES = [("", "우아한 그녀 (기본)"), ("future", "서울 — 옛것과 새것"), ("mountain", "우리나라 산과 계곡")]
+# future·mountain·dog·cat 사진은 Unsplash(unsplash.com/license — 무료·상업 사용 가능·허락 불필요)
+STYLES = [("", "우아한 그녀 (기본)"), ("future", "서울 — 옛것과 새것"), ("mountain", "우리나라 산과 계곡"),
+          ("dog", "뛰노는 강아지"), ("cat", "귀여운 고양이")]
 FONT_B = "C:/Windows/Fonts/malgunbd.ttf"
 FONT_R = "C:/Windows/Fonts/malgun.ttf"
 FIRST, LAST = (2026, 12), (2027, 12)
@@ -476,11 +477,12 @@ def memo_window():
             ph = ImageTk.PhotoImage(im)
             win.imgs.append(ph)
             cell = tk.Frame(win, bg=GOLD if sty == now else BG, padx=3, pady=3)
-            cell.grid(row=1, column=n, padx=10, pady=(6, 0))
+            r, c = 1 + (n // 3) * 2, n % 3
+            cell.grid(row=r, column=c, padx=10, pady=(6, 0))
             tk.Button(cell, image=ph, relief="flat", bd=0, cursor="hand2",
                       command=lambda s=sty: pick_style(s)).pack()
             tk.Label(win, text=name + ("  ✓" if sty == now else ""), font=fs, fg=TXT, bg=BG).grid(
-                row=2, column=n, pady=(4, 12))
+                row=r + 1, column=c, pady=(4, 12))
             n += 1
         win.bind("<Escape>", lambda e: win.destroy())
 
